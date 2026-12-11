@@ -15,6 +15,8 @@ namespace v2rayN.Forms
     public partial class MainForm : BaseForm
     {
         private V2rayHandler v2rayHandler;
+        private PACListHandle pacListHandle;
+        private DownloadHandle downloadHandle;
         private List<int> lvSelecteds = new List<int>();
         private StatisticsHandler statistics = null;
 
@@ -338,6 +340,8 @@ namespace v2rayN.Forms
                     }
                 }
             }
+
+            notifyMain.Icon = MainFormHandler.Instance.GetNotifyIcon(config, this.Icon);
         }
         private void ssMain_ItemClicked(object sender, ToolStripItemClickedEventArgs e)
         {
@@ -1117,6 +1121,131 @@ namespace v2rayN.Forms
         #endregion
 
 
+        #region CheckUpdate
+
+        private void tsbCheckUpdateN_Click(object sender, EventArgs e)
+        {
+            System.Diagnostics.Process.Start(Global.UpdateUrl);
+        }
+
+        private void tsbCheckUpdateCore_Click(object sender, EventArgs e)
+        {
+            if (downloadHandle == null)
+            {
+                downloadHandle = new DownloadHandle();
+                downloadHandle.AbsoluteCompleted += (sender2, args) =>
+                {
+                    if (args.Success)
+                    {
+                        AppendText(false, UIRes.I18N("MsgParsingV2rayCoreSuccessfully"));
+
+                        string url = args.Msg;
+                        this.Invoke((MethodInvoker)(delegate
+                        {
+
+                            if (UI.ShowYesNo(string.Format(UIRes.I18N("DownloadYesNo"), url)) == DialogResult.No)
+                            {
+                                return;
+                            }
+                            else
+                            {
+                                downloadHandle.DownloadFileAsync(config, url, null);
+                            }
+                        }));
+                    }
+                    else
+                    {
+                        AppendText(false, args.Msg);
+                    }
+                };
+                downloadHandle.UpdateCompleted += (sender2, args) =>
+                {
+                    if (args.Success)
+                    {
+                        AppendText(false, UIRes.I18N("MsgDownloadV2rayCoreSuccessfully"));
+                        AppendText(false, UIRes.I18N("MsgUnpacking"));
+
+                        try
+                        {
+                            CloseV2ray();
+
+                            string fileName = downloadHandle.DownloadFileName;
+                            fileName = Utils.GetPath(fileName);
+                            using (ZipArchive archive = ZipFile.OpenRead(fileName))
+                            {
+                                foreach (ZipArchiveEntry entry in archive.Entries)
+                                {
+                                    if (entry.Length == 0)
+                                        continue;
+                                    entry.ExtractToFile(Utils.GetPath(entry.Name), true);
+                                }
+                            }
+                            AppendText(false, UIRes.I18N("MsgUpdateV2rayCoreSuccessfullyMore"));
+
+                            Global.reloadV2ray = true;
+                            LoadV2ray();
+
+                            AppendText(false, UIRes.I18N("MsgUpdateV2rayCoreSuccessfully"));
+                        }
+                        catch (Exception ex)
+                        {
+                            AppendText(false, ex.Message);
+                        }
+                    }
+                    else
+                    {
+                        AppendText(false, args.Msg);
+                    }
+                };
+                downloadHandle.Error += (sender2, args) =>
+                {
+                    AppendText(true, args.GetException().Message);
+                };
+            }
+
+            AppendText(false, UIRes.I18N("MsgStartUpdatingV2rayCore"));
+            downloadHandle.AbsoluteV2rayCore(config);
+        }
+
+        private void tsbCheckUpdatePACList_Click(object sender, EventArgs e)
+        {
+            if (pacListHandle == null)
+            {
+                pacListHandle = new PACListHandle();
+                pacListHandle.UpdateCompleted += (sender2, args) =>
+                {
+                    if (args.Success)
+                    {
+                        AppendText(false, UIRes.I18N("MsgPACUpdateSuccessfully"));
+                    }
+                    else
+                    {
+                        AppendText(false, UIRes.I18N("MsgPACUpdateFailed"));
+                    }
+                };
+                pacListHandle.Error += (sender2, args) =>
+                {
+                    AppendText(true, args.GetException().Message);
+                };
+            }
+            AppendText(false, UIRes.I18N("MsgStartUpdatingPAC"));
+            pacListHandle.UpdatePACFromGFWList(config);
+        }
+
+        private void tsbCheckClearPACList_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                File.WriteAllText(Utils.GetPath(Global.pacFILE), Utils.GetEmbedText(Global.BlankPacFileName), Encoding.UTF8);
+                AppendText(false, UIRes.I18N("MsgSimplifyPAC"));
+            }
+            catch (Exception ex)
+            {
+                Utils.SaveLog(ex.Message, ex);
+            }
+        }
+        #endregion
+
         #region Help
 
 
@@ -1125,6 +1254,10 @@ namespace v2rayN.Forms
             System.Diagnostics.Process.Start(Global.AboutUrl);
         }
 
+        private void tsbPromotion_Click(object sender, EventArgs e)
+        {
+            System.Diagnostics.Process.Start($"{Utils.Base64Decode(Global.PromotionUrl)}?t={DateTime.Now.Ticks}");
+        }
         #endregion
 
         #region ScanScreen
@@ -1156,6 +1289,84 @@ namespace v2rayN.Forms
 
         #endregion
 
+        #region 订阅
+        private void tsbSubSetting_Click(object sender, EventArgs e)
+        {
+            SubSettingForm fm = new SubSettingForm();
+            if (fm.ShowDialog() == DialogResult.OK)
+            {
+                RefreshServers();
+            }
+        }
+
+        private void tsbSubUpdate_Click(object sender, EventArgs e)
+        {
+            AppendText(false, UIRes.I18N("MsgUpdateSubscriptionStart"));
+
+            if (config.subItem == null || config.subItem.Count <= 0)
+            {
+                AppendText(false, UIRes.I18N("MsgNoValidSubscription"));
+                return;
+            }
+
+            for (int k = 1; k <= config.subItem.Count; k++)
+            {
+                string id = config.subItem[k - 1].id.TrimEx();
+                string url = config.subItem[k - 1].url.TrimEx();
+                string hashCode = $"{k}->";
+                if (config.subItem[k - 1].enabled == false)
+                {
+                    continue;
+                }
+                if (Utils.IsNullOrEmpty(id) || Utils.IsNullOrEmpty(url))
+                {
+                    AppendText(false, $"{hashCode}{UIRes.I18N("MsgNoValidSubscription")}");
+                    continue;
+                }
+
+                DownloadHandle downloadHandle3 = new DownloadHandle();
+                downloadHandle3.UpdateCompleted += (sender2, args) =>
+                {
+                    if (args.Success)
+                    {
+                        AppendText(false, $"{hashCode}{UIRes.I18N("MsgGetSubscriptionSuccessfully")}");
+                        var result = Utils.Base64Decode(args.Msg);
+                        if (Utils.IsNullOrEmpty(result))
+                        {
+                            AppendText(false, $"{hashCode}{UIRes.I18N("MsgSubscriptionDecodingFailed")}");
+                            return;
+                        }
+
+                        ConfigHandler.RemoveServerViaSubid(ref config, id);
+                        AppendText(false, $"{hashCode}{UIRes.I18N("MsgClearSubscription")}");
+                        RefreshServers();
+                        if (AddBatchServers(result, id) == 0)
+                        {
+                        }
+                        else
+                        {
+                            AppendText(false, $"{hashCode}{UIRes.I18N("MsgFailedImportSubscription")}");
+                        }
+                        AppendText(false, $"{hashCode}{UIRes.I18N("MsgUpdateSubscriptionEnd")}");
+                    }
+                    else
+                    {
+                        AppendText(false, args.Msg);
+                    }
+                };
+                downloadHandle3.Error += (sender2, args) =>
+                {
+                    AppendText(true, args.GetException().Message);
+                };
+
+                downloadHandle3.WebDownloadString(url);
+                AppendText(false, $"{hashCode}{UIRes.I18N("MsgStartGettingSubscriptions")}");
+            }
+
+
+        }
+
+        #endregion
 
         #region Language
 
