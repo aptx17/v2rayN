@@ -39,12 +39,15 @@ jobs:
           if (-not (Test-Path $exe)) {
             throw "Build output not found: $exe"
           }
-          $icon = "v2rayN/v2rayN/bin/Release/v2rayN.ico"
-          if (-not (Test-Path $icon)) {
-            throw "Icon file not copied to build output: $icon"
+          if (Test-Path "v2rayN/v2rayN/bin/Release/v2rayN.ico") {
+            throw "The icon should be embedded in the executable, not shipped as a separate file"
           }
-          if ((Get-FileHash $icon).Hash -ne (Get-FileHash "v2rayN/v2rayN/v2rayN.ico").Hash) {
-            throw "Build output icon does not match the repository icon"
+          [xml]$baseFormResources = Get-Content "v2rayN/v2rayN/Forms/BaseForm.resx" -Raw
+          $iconResource = $baseFormResources.root.data | Where-Object { $_.name -eq '$this.Icon' }
+          $embeddedIcon = [Convert]::FromBase64String(($iconResource.value -replace '\s', ''))
+          $sourceIcon = [System.IO.File]::ReadAllBytes("v2rayN/v2rayN/v2rayN.ico")
+          if ([Convert]::ToBase64String($embeddedIcon) -cne [Convert]::ToBase64String($sourceIcon)) {
+            throw "BaseForm's embedded icon does not match v2rayN.ico"
           }
           $bytes = [System.IO.File]::ReadAllBytes($exe)
           $peOffset = [BitConverter]::ToInt32($bytes, 0x3c)
