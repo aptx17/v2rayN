@@ -341,7 +341,7 @@ namespace v2rayN.Forms
                 }
             }
 
-            notifyMain.Icon = MainFormHandler.Instance.GetNotifyIcon(config, this.Icon);
+            notifyMain.Icon = this.Icon;
         }
         private void ssMain_ItemClicked(object sender, ToolStripItemClickedEventArgs e)
         {
