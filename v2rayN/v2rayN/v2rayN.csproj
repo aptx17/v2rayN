@@ -414,7 +414,6 @@
     <None Include="Resources\promotion.png" />
     <EmbeddedResource Include="Sample\BlankPac.txt" />
     <None Include="Resources\sub.png" />
-    <None Include="Resources\checkupdate.png" />
     <None Include="Resources\about.png" />
     <EmbeddedResource Include="LIB\Google.Protobuf.dll" />
     <EmbeddedResource Include="LIB\Grpc.Core.Api.dll" />
