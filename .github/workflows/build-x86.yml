@@ -30,7 +30,7 @@ jobs:
         run: nuget install Microsoft.NETFramework.ReferenceAssemblies.net46 -Version 1.0.3 -OutputDirectory v2rayN/packages -NonInteractive
 
       - name: Build x86 Release
-        run: msbuild v2rayN/v2rayN/v2rayN.csproj /m /p:Configuration=Release /p:Platform=AnyCPU /p:PlatformTarget=x86 /p:Prefer32Bit=true
+        run: msbuild v2rayN/v2rayN/v2rayN.csproj /m /p:Configuration=Release /p:Platform=AnyCPU /p:PlatformTarget=x86 /p:Prefer32Bit=true "/p:TargetFrameworkRootPath=$($env:GITHUB_WORKSPACE)\v2rayN\packages\Microsoft.NETFramework.ReferenceAssemblies.net46.1.0.3\build"
 
       - name: Verify executable
         shell: pwsh
