@@ -1,0 +1,74 @@
+name: Build v2rayN x86
+
+on:
+  push:
+    branches:
+      - remove-check-update-ui
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Set up NuGet
+        uses: NuGet/setup-nuget@v2
+
+      - name: Restore NuGet packages
+        run: nuget restore v2rayN/v2rayN.sln -NonInteractive
+
+      - name: Build x86 Release
+        run: msbuild v2rayN/v2rayN/v2rayN.csproj /m /p:Configuration=Release /p:Platform=AnyCPU /p:PlatformTarget=x86 /p:Prefer32Bit=true
+
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          $exe = "v2rayN/v2rayN/bin/Release/v2rayN.exe"
+          if (-not (Test-Path $exe)) {
+            throw "Build output not found: $exe"
+          }
+          $bytes = [System.IO.File]::ReadAllBytes($exe)
+          $peOffset = [BitConverter]::ToInt32($bytes, 0x3c)
+          $optionalHeaderSize = [BitConverter]::ToUInt16($bytes, $peOffset + 20)
+          $optionalHeaderOffset = $peOffset + 24
+          $magic = [BitConverter]::ToUInt16($bytes, $optionalHeaderOffset)
+          $dataDirectoryOffset = $optionalHeaderOffset + $(if ($magic -eq 0x20b) { 112 } else { 96 })
+          $cliRva = [BitConverter]::ToUInt32($bytes, $dataDirectoryOffset + 14 * 8)
+          $sectionOffset = $optionalHeaderOffset + $optionalHeaderSize
+          $sectionCount = [BitConverter]::ToUInt16($bytes, $peOffset + 6)
+          $cliOffset = -1
+          for ($i = 0; $i -lt $sectionCount; $i++) {
+            $section = $sectionOffset + 40 * $i
+            $virtualSize = [BitConverter]::ToUInt32($bytes, $section + 8)
+            $virtualAddress = [BitConverter]::ToUInt32($bytes, $section + 12)
+            $rawSize = [BitConverter]::ToUInt32($bytes, $section + 16)
+            $rawOffset = [BitConverter]::ToUInt32($bytes, $section + 20)
+            if ($cliRva -ge $virtualAddress -and $cliRva -lt ($virtualAddress + [Math]::Max($virtualSize, $rawSize))) {
+              $cliOffset = $rawOffset + $cliRva - $virtualAddress
+              break
+            }
+          }
+          if ($cliOffset -lt 0) {
+            throw "Could not locate the .NET CLI header in $exe"
+          }
+          $corFlags = [BitConverter]::ToUInt32($bytes, $cliOffset + 16)
+          if (($corFlags -band 0x2) -eq 0) {
+            throw "Build output is not marked as 32-bit required: $exe"
+          }
+
+      - name: Upload x86 build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: v2rayN-x86
+          path: v2rayN/v2rayN/bin/Release/
+          if-no-files-found: error
+          retention-days: 14
