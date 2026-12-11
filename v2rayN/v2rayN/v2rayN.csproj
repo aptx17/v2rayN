@@ -363,7 +363,9 @@
       <LastGenOutput>ResUI.Designer.cs</LastGenOutput>
       <SubType>Designer</SubType>
     </EmbeddedResource>
-    <EmbeddedResource Include="v2rayN.ico" />
+    <Content Include="v2rayN.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Sample\SampleClientConfig.txt" />
