@@ -411,7 +411,6 @@
     <None Include="Resources\minimize.png" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Resources\promotion.png" />
     <EmbeddedResource Include="Sample\BlankPac.txt" />
     <None Include="Resources\about.png" />
     <EmbeddedResource Include="LIB\Google.Protobuf.dll" />
