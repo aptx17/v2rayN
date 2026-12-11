@@ -94,11 +94,6 @@
             this.toolSslBlank4 = new System.Windows.Forms.ToolStripStatusLabel();
             this.panel1 = new System.Windows.Forms.Panel();
             this.tsMain = new System.Windows.Forms.ToolStrip();
-            this.toolStripSeparator4 = new System.Windows.Forms.ToolStripSeparator();
-            this.tsbSub = new System.Windows.Forms.ToolStripDropDownButton();
-            this.tsbSubSetting = new System.Windows.Forms.ToolStripMenuItem();
-            this.tsbSubUpdate = new System.Windows.Forms.ToolStripMenuItem();
-            this.toolStripSeparator8 = new System.Windows.Forms.ToolStripSeparator();
             this.tsbOptionSetting = new System.Windows.Forms.ToolStripButton();
             this.toolStripSeparator5 = new System.Windows.Forms.ToolStripSeparator();
             this.tsbReload = new System.Windows.Forms.ToolStripButton();
@@ -577,9 +572,6 @@
             this.tsMain.ImageScalingSize = new System.Drawing.Size(32, 32);
             this.tsMain.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.tsbServer,
-            this.toolStripSeparator4,
-            this.tsbSub,
-            this.toolStripSeparator8,
             this.tsbOptionSetting,
             this.toolStripSeparator5,
             this.tsbReload,
@@ -592,36 +584,7 @@
             resources.ApplyResources(this.tsMain, "tsMain");
             this.tsMain.Name = "tsMain";
             // 
-            // toolStripSeparator4
             // 
-            this.toolStripSeparator4.Name = "toolStripSeparator4";
-            resources.ApplyResources(this.toolStripSeparator4, "toolStripSeparator4");
-            // 
-            // tsbSub
-            // 
-            this.tsbSub.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
-            this.tsbSubSetting,
-            this.tsbSubUpdate});
-            this.tsbSub.Image = global::v2rayN.Properties.Resources.sub;
-            resources.ApplyResources(this.tsbSub, "tsbSub");
-            this.tsbSub.Name = "tsbSub";
-            // 
-            // tsbSubSetting
-            // 
-            this.tsbSubSetting.Name = "tsbSubSetting";
-            resources.ApplyResources(this.tsbSubSetting, "tsbSubSetting");
-            this.tsbSubSetting.Click += new System.EventHandler(this.tsbSubSetting_Click);
-            // 
-            // tsbSubUpdate
-            // 
-            this.tsbSubUpdate.Name = "tsbSubUpdate";
-            resources.ApplyResources(this.tsbSubUpdate, "tsbSubUpdate");
-            this.tsbSubUpdate.Click += new System.EventHandler(this.tsbSubUpdate_Click);
-            // 
-            // toolStripSeparator8
-            // 
-            this.toolStripSeparator8.Name = "toolStripSeparator8";
-            resources.ApplyResources(this.toolStripSeparator8, "toolStripSeparator8");
             // 
             // tsbOptionSetting
             // 
@@ -765,7 +728,6 @@
         private System.Windows.Forms.ToolStripButton tsbOptionSetting;
         private System.Windows.Forms.ToolStripButton tsbReload;
         private System.Windows.Forms.ToolStripButton tsbClose;
-        private System.Windows.Forms.ToolStripSeparator toolStripSeparator4;
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator5;
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator6;
         private System.Windows.Forms.ToolStripSeparator toolStripSeparator7;
@@ -795,10 +757,6 @@
         private System.ComponentModel.BackgroundWorker bgwScan;
         private System.Windows.Forms.ToolStripMenuItem menuScanScreen;
         private System.Windows.Forms.ToolStripMenuItem menuScanScreen2;
-        private System.Windows.Forms.ToolStripDropDownButton tsbSub;
-        private System.Windows.Forms.ToolStripSeparator toolStripSeparator8;
-        private System.Windows.Forms.ToolStripMenuItem tsbSubSetting;
-        private System.Windows.Forms.ToolStripMenuItem tsbSubUpdate;
         private System.Windows.Forms.ToolStripMenuItem menuKeepPAC;
         private System.Windows.Forms.ToolStripMenuItem menuSelectAll;
         private System.Windows.Forms.ToolStripMenuItem menuExport2SubContent;
